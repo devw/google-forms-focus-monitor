@@ -7,7 +7,18 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
   const points = [[50,50],[7,50],[93,50],[50,7],[50,93]];
   let generation = 0, stream, detector, interval, calibration = [], samples = [], lastTime = -1;
 
-  function finish(message) {
+  function showStatus(message, tone = "instruction") {
+    if (status.dataset.tone !== tone) status.dataset.tone = tone;
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function calibrationPrompt(ready) {
+    const position = ["in the centre", "on the left", "on the right", "at the top", "at the bottom"][calibration.length];
+    return `Step ${calibration.length + 1} of 5. Look at the green dot ${position}. ` +
+      (ready ? "Click the dot." : "Hold your head still.");
+  }
+
+  function finish(message, tone = "warning") {
     generation++;
     onStop();
     clearInterval(interval);
@@ -18,7 +29,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     detector = null;
     target.hidden = stop.hidden = true;
     start.hidden = false;
-    status.textContent = message;
+    showStatus(message, tone);
   }
 
   function aim() {
@@ -28,7 +39,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     target.hidden = false;
     target.disabled = true;
     samples = [];
-    status.textContent = "Keep your head still. Look at the green dot, then click it (" + (calibration.length + 1) + "/5).";
+    showStatus(calibrationPrompt(false));
   }
 
   function eye(p, iris, left, right, top, bottom) {
@@ -43,7 +54,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
 
   function sample() {
     if (video.readyState < 2 || video.currentTime === lastTime) {
-      status.textContent = "Waiting for camera frames.";
+      showStatus("Waiting for camera frames.", "warning");
       samples = [];
       target.disabled = true;
       return "unavailable";
@@ -54,7 +65,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     const a = face && eye(face,468,33,133,159,145);
     const b = face && eye(face,473,362,263,386,374);
     if (!a || !b) {
-      status.textContent = "Estimate unavailable. Face the camera with both eyes visible.";
+      showStatus("Estimate unavailable. Face the camera so both eyes are visible.", "warning");
       samples = [];
       target.disabled = true;
       return;
@@ -64,7 +75,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     if (samples.length < 5) return;
     if (!target.hidden) {
       target.disabled = false;
-      status.textContent = "Look at the green dot and click it (" + (calibration.length + 1) + "/5).";
+      showStatus(calibrationPrompt(true));
       return;
     }
     const outside = [0,1].some(axis => {
@@ -74,7 +85,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       const value = median(samples.map(p => p[axis]));
       return value < low-margin || value > high+margin;
     });
-    status.textContent = outside ? "Estimated gaze outside the calibrated range." : "Estimated gaze within the calibrated range.";
+    showStatus(outside ? "Estimated gaze outside the calibrated range." : "Estimated gaze within the calibrated range.");
     return outside ? "outside" : "within";
   }
 
@@ -105,7 +116,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     const run = ++generation;
     start.hidden = true;
     stop.hidden = false;
-    status.textContent = "Allow camera access to begin.";
+    showStatus("Allow camera access to begin.");
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       console.warn("[gaze-check] Camera API unavailable.");
       return finish("Camera API unavailable. Open the HTTPS quiz link or localhost in a camera-capable browser.");
@@ -123,7 +134,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       await video.play();
       if (run !== generation) return;
       stage = "Model loading";
-      status.textContent = "Camera active. Loading the gaze check…";
+      showStatus("Camera active. Loading the gaze check…");
       const {FaceLandmarker, FilesetResolver} = await import(base + "/vision_bundle.mjs");
       const files = await FilesetResolver.forVisionTasks(base + "/wasm");
       if (run !== generation) return;
@@ -138,12 +149,12 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       }, 200);
     } catch (error) { if (run === generation) showFailure(stage, error); }
   };
-  stop.onclick = () => finish("Camera stopped.");
-  document.addEventListener("visibilitychange", () => { if (document.hidden && !keepOnHide && !stop.hidden) finish("Camera stopped."); });
-  window.addEventListener("pagehide", () => finish("Camera stopped."));
+  stop.onclick = () => finish("Camera stopped.", "instruction");
+  document.addEventListener("visibilitychange", () => { if (document.hidden && !keepOnHide && !stop.hidden) finish("Camera stopped.", "instruction"); });
+  window.addEventListener("pagehide", () => finish("Camera stopped.", "instruction"));
   return {
     ready: () => Boolean(detector && calibration.length === points.length),
     busy: () => !stop.hidden,
-    stop: () => finish("Camera stopped.")
+    stop: () => finish("Camera stopped.", "instruction")
   };
 }
