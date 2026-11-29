@@ -134,7 +134,7 @@ Open `http://localhost:8080` and paste a Google Forms respondent URL. To prefill
 
 For smaller eye movements, set `GAZE_CALIBRATION_SENSITIVITY=high` in `.env` and restart Node. Look directly at each dot until it becomes clickable. High sensitivity uses nine samples per target and a smaller minimum separation adjusted for measured variation. The default `standard` uses five samples. Both modes report which directions could not be distinguished.
 
-In the hosted welcome screen, choose **Enable camera and calibrate** to opt in. Complete the five targets and press **Start quiz** in the same tab. The camera stays active until **Stop camera**, **Finish session**, or page exit. Students can also start without enabling the camera. HTTPS or localhost is required.
+In the hosted welcome screen, choose **Enable camera and calibrate** to opt in. The calibration button enters fullscreen before the first target. Stay in fullscreen through all five targets and press **Start quiz** in the same tab. The camera stays active until **Stop camera**, **Finish session**, or page exit. Students can also start without enabling the camera. HTTPS or localhost is required.
 
 MediaPipe runs on the student device. The report receives camera start/stop events and up to two accumulated durations every 30 seconds and when monitoring stops. Sum `duration_ms` for each event type per attempt. Outside-range and unavailable estimates are separate. Hidden tabs, gaps in sampling and lost eye landmarks can produce unavailable time. Results depend on lighting, head position and calibration. The server receives no images or coordinates. The standalone `/gaze-check` remains available for local practice.
 
