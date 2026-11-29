@@ -6,7 +6,47 @@ const storageKey = "focus-monitor:pending:" + location.pathname;
 let pending = [];
 let sending = false;
 let storageAvailable = true;
+let gaze;
+let gazePeriod;
+const gazeTotals = { outside: 0, unavailable: 0 };
+
+function collectGaze(state) {
+  if (!gazePeriod) return;
+  const now = performance.now();
+  const elapsed = now - gazePeriod.time;
+  // A suspended tab provides no observations during the sampling gap.
+  const observed = Math.min(elapsed, 500);
+  if (gazePeriod.state in gazeTotals) gazeTotals[gazePeriod.state] += observed;
+  gazeTotals.unavailable += elapsed - observed;
+  gazePeriod.time = now;
+  gazePeriod.state = state;
+  if (now - gazePeriod.flushed >= 30000) flushGaze();
+}
+
+function flushGaze() {
+  for (const [key, type] of [["outside", "Gaze outside calibrated range"], ["unavailable", "Gaze estimate unavailable"]]) {
+    const ms = Math.round(gazeTotals[key]);
+    if (ms > 0) recordEvent(type, ms);
+    gazeTotals[key] = 0;
+  }
+  gazePeriod.flushed = performance.now();
+}
+
 if (hosted.ticket) {
+  el("gaze-options").hidden = false;
+  gaze = setupGaze(el("gaze-options"), {
+    keepOnHide: true,
+    onSample: collectGaze,
+    onStop() {
+      if (!gazePeriod) return;
+      collectGaze("unavailable");
+      flushGaze();
+      gazePeriod = null;
+      el("exam-camera-stop").hidden = true;
+      recordEvent("Camera monitoring stopped");
+    }
+  });
+  el("exam-camera-stop").onclick = gaze.stop;
   el("fullscreen-reminder").hidden = false;
   if (hosted.title) {
     document.title = hosted.title;
@@ -190,12 +230,22 @@ el("setup").addEventListener("submit", event => {
       return;
     }
   }
+  if (gaze?.busy() && !gaze.ready()) {
+    el("error").textContent = "Finish calibration or select Stop camera to begin without it.";
+    return;
+  }
   if (student) prefillStudentFields(url, details, student);
   session = { events: [], student, details, deadline: Date.now() + Number(hosted.minutes || 15) * 60000 };
   updateCountdown();
   timerInterval = setInterval(updateCountdown, 1000);
   hiddenAt = null;
   recordEvent("Session started");
+  if (gaze?.ready()) {
+    const now = performance.now();
+    gazePeriod = {time: now, flushed: now, state: "unavailable"};
+    el("exam-camera-stop").hidden = false;
+    recordEvent("Camera monitoring started");
+  }
   lastDisplayState = undefined;
   focusLostAt = null;
   observeDisplay();
@@ -226,6 +276,7 @@ document.addEventListener("fullscreenchange", () => {
 
 document.addEventListener("visibilitychange", () => {
   if (!session) return;
+  if (document.hidden) collectGaze("unavailable");
   if (!document.hidden) updateCountdown();
   if (document.hidden && hiddenAt === null) {
     hiddenAt = performance.now();
@@ -242,6 +293,7 @@ el("finish").addEventListener("click", () => {
   clearInterval(timerInterval);
   clearInterval(observationInterval);
   observeFocus();
+  if (gazePeriod) gaze.stop();
   recordEvent("Session finished");
   const events = session.events;
   session = null;
