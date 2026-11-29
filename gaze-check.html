@@ -103,19 +103,38 @@ target.onclick = () => {
   })) finish("Estimate unavailable. Calibration did not distinguish the targets. You can retry or return to the quiz.");
 };
 
+function showFailure(stage, error) {
+  console.error("[gaze-check]", stage, error);
+  const hints = {
+    NotAllowedError: "Allow camera access for this site and browser in your system settings.",
+    NotFoundError: "Connect or enable a camera and retry.",
+    NotReadableError: "Check whether another app is using the camera."
+  };
+  const hint = stage === "Camera access" && hints[error?.name];
+  finish(stage + " failed (" + (error?.name || "Error") + "). " +
+    (hint || "See the browser console for details."));
+}
+
 start.onclick = async () => {
   const run = ++generation;
   start.hidden = true;
   stop.hidden = false;
   status.textContent = "Allow camera access to begin.";
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    console.warn("[gaze-check] Camera API unavailable.");
+    return finish("Camera API unavailable. Open the HTTPS quiz link or localhost in a camera-capable browser.");
+  }
+  let stage = "Camera access";
   try {
     const camera = await navigator.mediaDevices.getUserMedia({audio:false, video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:10}}});
     if (run !== generation) { camera.getTracks().forEach(track => track.stop()); return; }
     stream = camera;
     video.srcObject = stream;
+    stage = "Camera playback";
     await video.play();
     if (run !== generation) return;
-    status.textContent = "Loading the gaze check…";
+    stage = "Model loading";
+    status.textContent = "Camera active. Loading the gaze check…";
     const {FaceLandmarker, FilesetResolver} = await import(base + "/vision_bundle.mjs");
     const files = await FilesetResolver.forVisionTasks(base + "/wasm");
     if (run !== generation) return;
@@ -126,9 +145,9 @@ start.onclick = async () => {
     lastTime = -1;
     aim();
     interval = setInterval(() => {
-      try { sample(); } catch { finish("Estimate unavailable. You can retry or return to the quiz."); }
+      try { sample(); } catch (error) { showFailure("Gaze estimation", error); }
     }, 200);
-  } catch { if (run === generation) finish("Camera or model unavailable. You can retry or return to the quiz."); }
+  } catch (error) { if (run === generation) showFailure(stage, error); }
 };
 stop.onclick = () => finish("Camera stopped.");
 document.addEventListener("visibilitychange", () => { if (document.hidden && !stop.hidden) finish("Camera stopped."); });
