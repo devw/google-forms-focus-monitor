@@ -39,7 +39,9 @@ iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white }
 <h1>Fullscreen Exam</h1>
 <p id="notice">Start a quiz in fullscreen. This page records fullscreen exits and time spent with the quiz tab hidden. The event log stays in this tab and clears on reload.</p>
 <section id="gaze-options" hidden>
-<p>Optional camera monitoring: calibrate here to keep your camera active during the quiz. Your teacher receives durations for estimates outside the calibrated range and for unavailable estimates. Images and eye coordinates stay in your browser. You can stop the camera at any time.</p>
+<p><strong>Optional camera monitoring.</strong> Images and eye coordinates stay in your browser. Your teacher receives the time your estimated gaze was outside the calibrated range and the time an estimate was unavailable. You can stop the camera at any time.</p>
+<p>If you are using Google Meet, keep your video on and open the quiz in another tab of the same browser. Select <strong>Enable camera and calibrate</strong>, allow camera access for the quiz, follow the five dots, then select <strong>Start quiz</strong> in this tab.</p>
+<p>If the quiz says the camera is in use, turn off your video in Meet, stay in the call with audio, and try calibration again.</p>
 <button type="button" id="gaze-start">Enable camera and calibrate</button>
 <button type="button" id="gaze-stop" hidden>Stop camera</button>
 <span id="gaze-status" role="status"></span>
