@@ -4,7 +4,31 @@ Run a Google Forms quiz in fullscreen and see when each student's quiz page was 
 
 ## Self-host a class session
 
-Install Node.js 24 or later on the teacher's computer. For public sessions, install the Cloudflare Tunnel client (on macOS, `brew install cloudflared`). The server uses Node's built-in HTTP and SQLite modules.
+### First-time setup
+
+Install Git and Node.js 24 or later on the teacher's computer. Students only need a browser. For macOS with Homebrew, install Node 24 and select it in the terminal where you will start the quiz:
+
+```sh
+brew install node@24
+export PATH="$(brew --prefix node@24)/bin:$PATH"
+```
+
+The export applies to the current shell. If you use nvm on macOS or Linux, you can run `nvm install 24` and `nvm use 24` instead. Installers for other systems are available from [Node.js](https://nodejs.org/en/download).
+
+Verify the active runtime in that same terminal:
+
+```sh
+node --version
+node -e "require('node:sqlite'); console.log('SQLite OK')"
+```
+
+If Node 20 reports `ERR_UNKNOWN_BUILTIN_MODULE` for `node:sqlite`, switch to Node 24 or later and repeat the checks. The server uses built-in modules and requires no npm install step.
+
+For the default public quiz mode, also install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) (macOS: `brew install cloudflared`) and check `cloudflared --version`. For a local trial, start the server with `--local`.
+
+### Configure the quiz
+
+On a fresh checkout, create the local configuration:
 
 ```sh
 git clone https://github.com/devw/google-forms-focus-monitor.git
