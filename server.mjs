@@ -101,7 +101,8 @@ if (!enabled('SHOW_RESTART_BUTTON')) {
   template = template.replace('<button id="again">Start another session</button>', '');
 }
 const script = readFileSync(file('monitor.js'));
-const allowed = new Set(['Session started','Entered fullscreen','Exited fullscreen','Page hidden','Page visible again','Session finished','Page closed']);
+const timedEvents = new Set(['Page visible again', 'Window focus returned']);
+const allowed = new Set(['Extended desktop detected','Extended desktop not reported','Display status unavailable','Window focus lost','Window focus returned','Session started','Entered fullscreen','Exited fullscreen','Page hidden','Page visible again','Session finished','Page closed']);
 const insert = db.prepare('INSERT INTO events VALUES (?,?,?,?,?,?,?) ON CONFLICT(attempt,seq) DO NOTHING');
 
 function respond(res, status, body = '', type = 'text/plain; charset=utf-8') {
@@ -128,7 +129,7 @@ async function receive(req, res) {
       /[\u0000-\u001f\u007f-\u009f]/u.test(event.student) ||
       typeof event.timestamp !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(event.timestamp) ||
       !Number.isFinite(Date.parse(event.timestamp)) ||
-      (event.type === 'Page visible again' && (!Number.isSafeInteger(event.durationMs) || event.durationMs < 0))) return respond(res,400);
+      (timedEvents.has(event.type) && (!Number.isSafeInteger(event.durationMs) || event.durationMs < 0))) return respond(res,400);
   if (event.fullName !== undefined) {
     if (event.seq !== 1 || event.type !== 'Session started' || event.student !== auth[1] ||
         typeof event.fullName !== 'string' || !event.fullName.trim() || event.fullName.length > 161 ||
@@ -162,7 +163,7 @@ async function receive(req, res) {
     db.prepare('INSERT OR IGNORE INTO participants VALUES (?,?)').run(auth[1], JSON.stringify(details));
   }
   insert.run(auth[1],event.seq,event.student,event.type,event.timestamp,new Date().toISOString(),
-    event.type === 'Page visible again' ? event.durationMs : null);
+    timedEvents.has(event.type) ? event.durationMs : null);
   respond(res,204);
 }
 
