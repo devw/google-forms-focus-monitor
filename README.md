@@ -132,9 +132,9 @@ Open `http://localhost:8080` and paste a Google Forms respondent URL. To prefill
 
 ## Optional camera gaze check
 
-Before starting a hosted session, students can open a separate practice page and choose **Enable camera and start**. Use HTTPS or localhost. After five calibration points, compare the estimated range while looking at the centre, edges and a second screen. Head movement or poor lighting can change the result. This experimental check measures eye position relative to calibration and cannot identify what a student is looking at.
+In the hosted welcome screen, choose **Enable camera and calibrate** to opt in. Complete the five targets and press **Start quiz** in the same tab. The camera stays active until **Stop camera**, **Finish session**, or page exit. Students can also start without enabling the camera. HTTPS or localhost is required.
 
-The browser downloads MediaPipe Tasks Vision 0.10.14 from jsDelivr and a face landmark model from Google only after opt-in. It processes up to five frames per second locally. The quiz server serves the practice page and receives no frames, estimates or gaze events. The check releases the camera when stopped, hidden or closed. The main quiz requires no camera permission.
+MediaPipe runs on the student device. The report receives camera start/stop events and up to two accumulated durations every 30 seconds and when monitoring stops. Sum `duration_ms` for each event type per attempt. Outside-range and unavailable estimates are separate. Hidden tabs, gaps in sampling and lost eye landmarks can produce unavailable time. Results depend on lighting, head position and calibration. The server receives no images or coordinates. The standalone `/gaze-check` remains available for local practice.
 
 ## How monitoring works
 
