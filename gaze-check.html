@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Optional gaze check</title>
+<style>
+body { font: 1rem/1.5 system-ui; color: #19362d; background: #f3f6f4; margin: 0 }
+main { max-width: 36rem; margin: 4vh auto; padding: 1rem }
+button, a { font: inherit; margin-right: .6rem }
+button { padding: .5rem .8rem }
+#target { position: fixed; transform: translate(-50%, -50%); border-radius: 50%; color: white; background: #205844; width: 3rem; height: 3rem }
+</style>
+<main><h1>Optional gaze check</h1>
+<p>Try this before the quiz. Look at the centre and edges, then look toward a second monitor to compare the estimates. Camera images and estimates stay in this tab. The model downloads when you start. The check stops when you leave the tab.</p>
+<button id="start">Enable camera and start</button><button id="stop" hidden>Stop camera</button>
+<a href="/">Return to quiz</a>
+<p role="status" id="status"></p>
+<video hidden muted playsinline></video>
+<button id="target" hidden aria-label="Look here and click to calibrate">●</button></main>
+<script type="module">
+const byId = id => document.getElementById(id);
+const start = byId("start"), stop = byId("stop"), status = byId("status"), target = byId("target");
+const video = document.querySelector("video");
+const base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const model = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const points = [[50,50],[7,50],[93,50],[50,7],[50,93]];
+let generation = 0, stream, detector, interval, calibration = [], samples = [], lastTime = -1;
+
+function finish(message) {
+  generation++;
+  clearInterval(interval);
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  video.srcObject = null;
+  detector?.close();
+  detector = null;
+  target.hidden = stop.hidden = true;
+  start.hidden = false;
+  status.textContent = message;
+}
+
+function aim() {
+  const [x,y] = points[calibration.length];
+  target.style.left = x + "%";
+  target.style.top = y + "%";
+  target.hidden = false;
+  target.disabled = true;
+  samples = [];
+  status.textContent = "Keep your head still. Look at the green dot, then click it (" + (calibration.length + 1) + "/5).";
+}
+
+function eye(p, iris, left, right, top, bottom) {
+  const w = p[right].x - p[left].x, h = p[bottom].y - p[top].y;
+  if (w < .005 || h < .0025) return null;
+  return [(p[iris].x-p[left].x)/w, (p[iris].y-p[top].y)/h];
+}
+
+function median(values) {
+  return values.sort((a,b) => a-b)[Math.floor(values.length / 2)];
+}
+
+function sample() {
+  if (video.readyState < 2 || video.currentTime === lastTime) {
+    status.textContent = "Waiting for camera frames.";
+    samples = [];
+    target.disabled = true;
+    return;
+  }
+  lastTime = video.currentTime;
+  const face = detector.detectForVideo(video, performance.now()).faceLandmarks[0];
+  const a = face && eye(face,468,33,133,159,145);
+  const b = face && eye(face,473,362,263,386,374);
+  if (!a || !b) {
+    status.textContent = "Estimate unavailable. Face the camera with both eyes visible.";
+    samples = [];
+    target.disabled = true;
+    return;
+  }
+  samples.push([(a[0]+b[0])/2, (a[1]+b[1])/2]);
+  if (samples.length > 5) samples.shift();
+  if (samples.length < 5) return;
+  if (!target.hidden) {
+    target.disabled = false;
+    status.textContent = "Look at the green dot and click it (" + (calibration.length + 1) + "/5).";
+    return;
+  }
+  const outside = [0,1].some(axis => {
+    const values = calibration.map(p => p[axis]);
+    const low = Math.min(...values), high = Math.max(...values);
+    const margin = (high-low)*.15;
+    const value = median(samples.map(p => p[axis]));
+    return value < low-margin || value > high+margin;
+  });
+  status.textContent = outside ? "Estimated gaze outside the calibrated range." : "Estimated gaze within the calibrated range.";
+}
+
+target.onclick = () => {
+  if (samples.length < 5) return;
+  calibration.push([0,1].map(axis => median(samples.map(p => p[axis]))));
+  if (calibration.length < points.length) return aim();
+  target.hidden = true;
+  if ([0,1].some(axis => {
+    const mid = calibration[0][axis], first = calibration[1+2*axis][axis]-mid, second = calibration[2+2*axis][axis]-mid;
+    return first*second >= 0 || Math.min(Math.abs(first),Math.abs(second)) < .015;
+  })) finish("Estimate unavailable. Calibration did not distinguish the targets. You can retry or return to the quiz.");
+};
+
+start.onclick = async () => {
+  const run = ++generation;
+  start.hidden = true;
+  stop.hidden = false;
+  status.textContent = "Allow camera access to begin.";
+  try {
+    const camera = await navigator.mediaDevices.getUserMedia({audio:false, video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:10}}});
+    if (run !== generation) { camera.getTracks().forEach(track => track.stop()); return; }
+    stream = camera;
+    video.srcObject = stream;
+    await video.play();
+    if (run !== generation) return;
+    status.textContent = "Loading the gaze check…";
+    const {FaceLandmarker, FilesetResolver} = await import(base + "/vision_bundle.mjs");
+    const files = await FilesetResolver.forVisionTasks(base + "/wasm");
+    if (run !== generation) return;
+    const task = await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:model},runningMode:"VIDEO",numFaces:1});
+    if (run !== generation) { task.close(); return; }
+    detector = task;
+    calibration = [];
+    lastTime = -1;
+    aim();
+    interval = setInterval(() => {
+      try { sample(); } catch { finish("Estimate unavailable. You can retry or return to the quiz."); }
+    }, 200);
+  } catch { if (run === generation) finish("Camera or model unavailable. You can retry or return to the quiz."); }
+};
+stop.onclick = () => finish("Camera stopped.");
+document.addEventListener("visibilitychange", () => { if (document.hidden && !stop.hidden) finish("Camera stopped."); });
+window.addEventListener("pagehide", () => finish("Camera stopped."));
+</script></html>
