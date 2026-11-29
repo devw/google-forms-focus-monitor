@@ -93,6 +93,12 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$demo_dir"
 
 Open `http://localhost:8080` and paste a Google Forms respondent URL. To prefill a shared static link, append `#form=` followed by the URL-encoded respondent URL. Events stay in the tab until reload. The static demo makes no event POSTs.
 
+## Optional camera gaze check
+
+Before starting a hosted session, students can open a separate practice page and choose **Enable camera and start**. Use HTTPS or localhost. After five calibration points, compare the estimated range while looking at the centre, edges and a second screen. Head movement or poor lighting can change the result. This experimental check measures eye position relative to calibration and cannot identify what a student is looking at.
+
+The browser downloads MediaPipe Tasks Vision 0.10.14 from jsDelivr and a face landmark model from Google only after opt-in. It processes up to five frames per second locally. The quiz server serves the practice page and receives no frames, estimates or gaze events. The check releases the camera when stopped, hidden or closed. The main quiz requires no camera permission.
+
 ## How monitoring works
 
 | Signal | What it records |
