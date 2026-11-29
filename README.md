@@ -98,6 +98,8 @@ Open `http://localhost:8080` and paste a Google Forms respondent URL. To prefill
 | Signal | What it records |
 | --- | --- |
 | Fullscreen change | Entry or exit, including when a student chooses to return |
+| Desktop configuration | Reports an extended desktop, no extension reported, or unavailable. Records changes during the session. |
+| Window focus | Records observed focus losses and returns, with the interval in milliseconds on return. This can overlap with hidden-tab time. The destination window and monitor are unknown. |
 | Page visibility | The time the page becomes hidden and the interval until it becomes visible again |
 | Session lifecycle | Start, explicit finish, and a best-effort page-close event |
 
