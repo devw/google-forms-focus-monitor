@@ -81,6 +81,44 @@ function recordEvent(type, durationMs) {
   }
 }
 
+let observationInterval;
+let focusLostAt = null;
+let lastDisplayState;
+
+function observeFocus() {
+  if (!session) return;
+  // hasFocus includes a focused descendant frame, including the embedded quiz.
+  if (document.hasFocus()) {
+    if (focusLostAt !== null) {
+      recordEvent("Window focus returned", Math.round(performance.now() - focusLostAt));
+      focusLostAt = null;
+    }
+  } else if (focusLostAt === null) {
+    focusLostAt = performance.now();
+    recordEvent("Window focus lost");
+  }
+}
+
+function observeDisplay() {
+  if (!session) return;
+  let state = "Display status unavailable";
+  try {
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    const extended = window.screen.isExtended;
+    if (typeof extended === "boolean" && (!policy || policy.allowsFeature("window-management"))) {
+      state = extended ? "Extended desktop detected" : "Extended desktop not reported";
+    }
+  } catch { /* Some browsers restrict access to screen information. */ }
+  if (state !== lastDisplayState) {
+    lastDisplayState = state;
+    recordEvent(state);
+  }
+}
+
+// Let the browser finish moving focus between the wrapper and the iframe.
+for (const type of ["focus", "blur"]) window.addEventListener(type, () => setTimeout(observeFocus, 0));
+window.screen?.addEventListener?.("change", observeDisplay);
+
 let timerInterval;
 function updateCountdown() {
   const seconds = Math.max(0, Math.ceil((session.deadline - Date.now()) / 1000));
@@ -158,6 +196,13 @@ el("setup").addEventListener("submit", event => {
   timerInterval = setInterval(updateCountdown, 1000);
   hiddenAt = null;
   recordEvent("Session started");
+  lastDisplayState = undefined;
+  focusLostAt = null;
+  observeDisplay();
+  observationInterval = setInterval(() => {
+    observeFocus();
+    observeDisplay();
+  }, 500);
   url.searchParams.set("embedded", "true");
   el("quiz").src = url.href;
   el("welcome").hidden = true;
@@ -195,13 +240,15 @@ el("resume").addEventListener("click", enterFullscreen);
 el("finish").addEventListener("click", () => {
   if (!confirm("Finish monitoring? Submit your answers inside Google Forms first.")) return;
   clearInterval(timerInterval);
+  clearInterval(observationInterval);
+  observeFocus();
   recordEvent("Session finished");
   const events = session.events;
   session = null;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   el("log")?.replaceChildren(...events.map(event => {
     const item = document.createElement("li");
-    const duration = event.durationMs === undefined ? "" : " (" + (event.durationMs / 1000).toFixed(1) + " s hidden)";
+    const duration = event.durationMs === undefined ? "" : " (" + (event.durationMs / 1000).toFixed(1) + " s)";
     item.textContent = event.timestamp + " — " + event.type + duration;
     return item;
   }));
