@@ -7,6 +7,14 @@ main { max-width: 36rem; margin: 4vh auto; padding: 1rem }
 button, a { font: inherit; margin-right: .6rem }
 button { padding: .5rem .8rem }
 #gaze-target { position: fixed; transform: translate(-50%, -50%); border-radius: 50%; color: white; background: #205844; width: 3rem; height: 3rem }
+#gaze-status:not(:empty) {
+  display: block; margin: 1rem 0; padding: .85rem 1rem;
+  font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 650; line-height: 1.4;
+  color: #143d36; background: #e0f2ec; border-left: .4rem solid #22725e; border-radius: .4rem;
+}
+#gaze-status[data-tone="warning"]:not(:empty) {
+  color: #512d08; background: #fff0ca; border-color: #a65a07;
+}
 </style>
 <main><h1>Optional gaze check</h1>
 <p>Try this before the quiz. Look at the centre and edges, then look toward a second monitor to compare the estimates. Camera images and estimates stay in this tab. The model downloads when you start. The check stops when you leave the tab.</p>
