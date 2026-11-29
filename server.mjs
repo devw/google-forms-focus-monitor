@@ -93,7 +93,11 @@ function enabled(name) {
   if (value !== 'true' && value !== 'false') fail(name + ' must be true or false.');
   return value === 'true';
 }
-let template = readFileSync(file('index.html'), 'utf8');
+const gazeSensitivity = (process.env.GAZE_CALIBRATION_SENSITIVITY || 'standard').trim().toLowerCase();
+if (!['standard', 'high'].includes(gazeSensitivity)) fail('GAZE_CALIBRATION_SENSITIVITY must be standard or high.');
+const gazeAttribute = 'data-gaze-sensitivity="' + gazeSensitivity + '"';
+let template = readFileSync(file('index.html'), 'utf8')
+  .replace('id="gaze-options"', 'id="gaze-options" ' + gazeAttribute);
 if (!enabled('SHOW_SESSION_LOG')) {
   template = template.replace('<h1>Session log</h1><ol id="log"></ol>', '<h1>Session finished</h1>');
 }
@@ -101,7 +105,7 @@ if (!enabled('SHOW_RESTART_BUTTON')) {
   template = template.replace('<button id="again">Start another session</button>', '');
 }
 const gazeScript = readFileSync(file("gaze.js"));
-const gazeCheck = readFileSync(file('gaze-check.html'));
+const gazeCheck = readFileSync(file('gaze-check.html'), 'utf8').replace('<main>', '<main ' + gazeAttribute + '>');
 const script = readFileSync(file('monitor.js'));
 const timedEvents = new Set(['Page visible again', 'Window focus returned', 'Gaze outside calibrated range', 'Gaze estimate unavailable']);
 const allowed = new Set([...timedEvents,'Camera monitoring started','Camera monitoring stopped','Extended desktop detected','Extended desktop not reported','Display status unavailable','Window focus lost','Window focus returned','Session started','Entered fullscreen','Exited fullscreen','Page hidden','Page visible again','Session finished','Page closed']);
