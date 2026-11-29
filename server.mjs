@@ -100,11 +100,11 @@ if (!enabled('SHOW_SESSION_LOG')) {
 if (!enabled('SHOW_RESTART_BUTTON')) {
   template = template.replace('<button id="again">Start another session</button>', '');
 }
-template = template.replace('<form id="setup">', '<p><a href="/gaze-check" target="_blank" rel="noopener noreferrer">Try the optional camera gaze check</a></p><form id="setup">');
+const gazeScript = readFileSync(file("gaze.js"));
 const gazeCheck = readFileSync(file('gaze-check.html'));
 const script = readFileSync(file('monitor.js'));
-const timedEvents = new Set(['Page visible again', 'Window focus returned']);
-const allowed = new Set(['Extended desktop detected','Extended desktop not reported','Display status unavailable','Window focus lost','Window focus returned','Session started','Entered fullscreen','Exited fullscreen','Page hidden','Page visible again','Session finished','Page closed']);
+const timedEvents = new Set(['Page visible again', 'Window focus returned', 'Gaze outside calibrated range', 'Gaze estimate unavailable']);
+const allowed = new Set([...timedEvents,'Camera monitoring started','Camera monitoring stopped','Extended desktop detected','Extended desktop not reported','Display status unavailable','Window focus lost','Window focus returned','Session started','Entered fullscreen','Exited fullscreen','Page hidden','Page visible again','Session finished','Page closed']);
 const insert = db.prepare('INSERT INTO events VALUES (?,?,?,?,?,?,?) ON CONFLICT(attempt,seq) DO NOTHING');
 
 function respond(res, status, body = '', type = 'text/plain; charset=utf-8') {
@@ -179,9 +179,10 @@ const server = http.createServer(async (req,res) => {
       const id = randomBytes(16).toString('hex');
       const page = template.replace('<main id="welcome">', () =>
         '<main id="welcome" data-message="' + attr(welcomeMessage) + '" data-title="' + attr(quizTitle || '') + '" data-minutes="' + minutes + '" data-form="' + attr(form.href) + '" data-ticket="' + id + '.' + sign(classPath + id) + '">')
-        .replace('src="monitor.js"', 'src="/monitor.js"');
+        .replace('<script src="monitor.js"', '<script src="/gaze.js" defer></script><script src="/monitor.js"');
       return respond(res,200,page,'text/html; charset=utf-8');
     }
+    if (req.method === 'GET' && req.url === '/gaze.js') return respond(res,200,gazeScript,'text/javascript');
     if (req.method === 'GET' && req.url === '/gaze-check') return respond(res,200,gazeCheck,'text/html; charset=utf-8');
     if (req.method === 'GET' && req.url === '/monitor.js') return respond(res,200,script,'text/javascript');
     if (req.method === 'POST' && req.url === '/api/events') return await receive(req,res);
