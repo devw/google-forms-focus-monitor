@@ -36,6 +36,7 @@ if (hosted.ticket) {
   el("gaze-options").hidden = false;
   gaze = setupGaze(el("gaze-options"), {
     keepOnHide: true,
+    examActive: () => Boolean(session),
     onSample: collectGaze,
     onStop() {
       if (!gazePeriod) return;
@@ -257,10 +258,11 @@ el("setup").addEventListener("submit", event => {
   el("quiz").src = url.href;
   el("welcome").hidden = true;
   el("exam").hidden = false;
-  enterFullscreen();
+  if (document.fullscreenElement === document.documentElement) updateFullscreenStatus();
+  else enterFullscreen();
 });
 
-document.addEventListener("fullscreenchange", () => {
+function updateFullscreenStatus() {
   if (!session) return;
   const full = Boolean(document.fullscreenElement);
   el("status").textContent = full ? "Fullscreen active" : "Fullscreen exited";
@@ -272,7 +274,8 @@ document.addEventListener("fullscreenchange", () => {
       ? "You have left fullscreen. Your instructor can review this event and may take it into account when grading."
       : "You have left fullscreen. This event is recorded in your session log.";
   }
-});
+}
+document.addEventListener("fullscreenchange", updateFullscreenStatus);
 
 document.addEventListener("visibilitychange", () => {
   if (!session) return;
