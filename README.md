@@ -6,7 +6,13 @@ Run a Google Forms quiz in fullscreen and see when each student's quiz page was 
 
 ### First-time setup
 
-Install Git and Node.js 24 or later on the teacher's computer. Students only need a browser. For macOS with Homebrew, install Node 24 and select it in the terminal where you will start the quiz:
+Students only need a browser. On the teacher's computer, install:
+
+- Git to clone the repository and download updates.
+- Node.js **24 or later** with the built-in SQLite module.
+- **cloudflared**, the Cloudflare Tunnel client, to generate the public HTTPS quiz link. Local and LAN sessions can use `--local`.
+
+For macOS with Homebrew, install Node 24 and select it in the terminal where you will start the quiz:
 
 ```sh
 brew install node@24
@@ -24,7 +30,14 @@ node -e "require('node:sqlite'); console.log('SQLite OK')"
 
 If Node 20 reports `ERR_UNKNOWN_BUILTIN_MODULE` for `node:sqlite`, switch to Node 24 or later and repeat the checks. The server uses built-in modules and requires no npm install step.
 
-For the default public quiz mode, also install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) (macOS: `brew install cloudflared`) and check `cloudflared --version`. For a local trial, start the server with `--local`.
+For public sessions on macOS, install and verify the tunnel client in the same terminal:
+
+```sh
+brew install cloudflared
+cloudflared --version
+```
+
+If startup reports `spawn cloudflared ENOENT`, check `command -v cloudflared`. Once the executable is on your PATH and the version command succeeds, rerun the quiz command. The server starts the tunnel automatically. For other platforms, see the [Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/).
 
 ### Configure the quiz
 
