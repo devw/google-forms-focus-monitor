@@ -5,6 +5,9 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
   const base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
   const model = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
   const points = [[50,50],[7,50],[93,50],[50,7],[50,93]];
+  const highSensitivity = root.dataset.gazeSensitivity === "high";
+  const calibrationSamples = highSensitivity ? 9 : 5;
+  let spreads = [];
   let generation = 0, stream, detector, interval, calibration = [], samples = [], lastTime = -1;
 
   function showStatus(message, tone = "instruction") {
@@ -71,8 +74,9 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       return;
     }
     samples.push([(a[0]+b[0])/2, (a[1]+b[1])/2]);
-    if (samples.length > 5) samples.shift();
-    if (samples.length < 5) return;
+    const needed = target.hidden ? 5 : calibrationSamples;
+    while (samples.length > needed) samples.shift();
+    if (samples.length < needed) return;
     if (!target.hidden) {
       target.disabled = false;
       showStatus(calibrationPrompt(true));
@@ -90,14 +94,22 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
   }
 
   target.onclick = () => {
-    if (samples.length < 5) return;
-    calibration.push([0,1].map(axis => median(samples.map(p => p[axis]))));
+    if (samples.length < calibrationSamples) return;
+    const centre = [0,1].map(axis => median(samples.map(p => p[axis])));
+    spreads.push([0,1].map(axis => median(samples.map(p => Math.abs(p[axis] - centre[axis])))));
+    calibration.push(centre);
     if (calibration.length < points.length) return aim();
     target.hidden = true;
-    if ([0,1].some(axis => {
+    const failedAxes = [0,1].filter(axis => {
       const mid = calibration[0][axis], first = calibration[1+2*axis][axis]-mid, second = calibration[2+2*axis][axis]-mid;
-      return first*second >= 0 || Math.min(Math.abs(first),Math.abs(second)) < .015;
-    })) finish("Estimate unavailable. Calibration did not distinguish the targets. You can retry or return to the quiz.");
+      const noise = Math.max(spreads[0][axis], spreads[1+2*axis][axis], spreads[2+2*axis][axis]);
+      const minimum = highSensitivity ? Math.max(.006, 2 * noise) : .015;
+      return first*second >= 0 || Math.min(Math.abs(first),Math.abs(second)) < minimum;
+    });
+    if (failedAxes.length) {
+      const directions = failedAxes.map(axis => axis === 0 ? "left and right" : "up and down").join(", ");
+      finish("Estimate unavailable. Try calibration again for " + directions + ". Look directly at each dot and hold still until it can be clicked.");
+    }
   };
 
   function showFailure(stage, error) {
@@ -142,6 +154,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       if (run !== generation) { task.close(); return; }
       detector = task;
       calibration = [];
+      spreads = [];
       lastTime = -1;
       aim();
       interval = setInterval(() => {
