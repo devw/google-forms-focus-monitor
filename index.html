@@ -33,10 +33,19 @@ nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); 
 #exam { height: 100dvh; display: flex; flex-direction: column }
 iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white }
 [hidden] { display: none !important }
+#gaze-target { position: fixed; z-index: 5; transform: translate(-50%, -50%); border-radius: 50%; width: 3rem; height: 3rem }
 </style>
 <main id="welcome">
 <h1>Fullscreen Exam</h1>
 <p id="notice">Start a quiz in fullscreen. This page records fullscreen exits and time spent with the quiz tab hidden. The event log stays in this tab and clears on reload.</p>
+<section id="gaze-options" hidden>
+<p>Optional camera monitoring: calibrate here to keep your camera active during the quiz. Your teacher receives durations for estimates outside the calibrated range and for unavailable estimates. Images and eye coordinates stay in your browser. You can stop the camera at any time.</p>
+<button type="button" id="gaze-start">Enable camera and calibrate</button>
+<button type="button" id="gaze-stop" hidden>Stop camera</button>
+<span id="gaze-status" role="status"></span>
+<video hidden muted playsinline></video>
+<button type="button" id="gaze-target" hidden aria-label="Look here and click to calibrate">●</button>
+</section>
 <form id="setup">
 <div id="form-choice"><label for="url">Google Form respondent link</label>
 <input type="url" id="url" required placeholder="https://docs.google.com/forms/d/e/…/viewform">
@@ -62,7 +71,7 @@ iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white }
   <span class="clock-face" aria-hidden="true"><i id="minute-hand"></i><i id="second-hand"></i></span>
   <span id="countdown" role="timer"></span>
 </div>
-<div class="quiz-controls"><span id="status" role="status"></span><button id="finish">Finish session</button></div>
+<div class="quiz-controls"><span id="status" role="status"></span><button id="exam-camera-stop" hidden>Stop camera</button><button id="finish">Finish session</button></div>
 </nav>
 <div id="exit-warning" hidden>
   <span id="exit-message" role="alert"></span>
