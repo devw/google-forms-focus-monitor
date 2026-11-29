@@ -1,4 +1,4 @@
-function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = false } = {}) {
+function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = false, examActive = () => false } = {}) {
   const byId = id => root.querySelector("#gaze-" + id);
   const start = byId("start"), stop = byId("stop"), status = byId("status"), target = byId("target");
   const video = root.querySelector("video");
@@ -55,7 +55,15 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     return values.sort((a,b) => a-b)[Math.floor(values.length / 2)];
   }
 
+  function inQuizFullscreen() {
+    return document.fullscreenElement === document.documentElement;
+  }
+
   function sample() {
+    if (!inQuizFullscreen()) {
+      samples = [];
+      return "unavailable";
+    }
     if (video.readyState < 2 || video.currentTime === lastTime) {
       showStatus("Waiting for camera frames.", "warning");
       samples = [];
@@ -94,7 +102,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
   }
 
   target.onclick = () => {
-    if (samples.length < calibrationSamples) return;
+    if (!inQuizFullscreen() || samples.length < calibrationSamples) return;
     const centre = [0,1].map(axis => median(samples.map(p => p[axis])));
     spreads.push([0,1].map(axis => median(samples.map(p => Math.abs(p[axis] - centre[axis])))));
     calibration.push(centre);
@@ -119,7 +127,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       NotFoundError: "Connect or enable a camera and retry.",
       NotReadableError: "Check whether another app is using the camera."
     };
-    const hint = stage === "Camera access" && hints[error?.name];
+    const hint = stage === "Fullscreen" ? "Enable fullscreen in your browser and retry calibration." : stage === "Camera access" && hints[error?.name];
     finish(stage + " failed (" + (error?.name || "Error") + "). " +
       (hint || "See the browser console for details."));
   }
@@ -128,13 +136,18 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     const run = ++generation;
     start.hidden = true;
     stop.hidden = false;
-    showStatus("Allow camera access to begin.");
+    showStatus("Entering fullscreen for calibration…");
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       console.warn("[gaze-check] Camera API unavailable.");
       return finish("Camera API unavailable. Open the HTTPS quiz link or localhost in a camera-capable browser.");
     }
-    let stage = "Camera access";
+    let stage = "Fullscreen";
     try {
+      if (!inQuizFullscreen()) await document.documentElement.requestFullscreen();
+      if (run !== generation) return;
+      if (!inQuizFullscreen()) return finish("Fullscreen is required for calibration. Please try again.");
+      stage = "Camera access";
+      showStatus("Allow camera access to begin.");
       const camera = await navigator.mediaDevices.getUserMedia({audio:false, video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:10}}});
       if (run !== generation) { camera.getTracks().forEach(track => track.stop()); return; }
       stream = camera;
@@ -152,6 +165,10 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       if (run !== generation) return;
       const task = await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:model},runningMode:"VIDEO",numFaces:1});
       if (run !== generation) { task.close(); return; }
+      if (!inQuizFullscreen()) {
+        task.close();
+        return finish("Fullscreen ended. Restart calibration to use the quiz screen size.");
+      }
       detector = task;
       calibration = [];
       spreads = [];
@@ -162,11 +179,16 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       }, 200);
     } catch (error) { if (run === generation) showFailure(stage, error); }
   };
+  document.addEventListener("fullscreenchange", () => {
+    if (!inQuizFullscreen() && !stop.hidden && !examActive()) {
+      finish("Fullscreen ended before the quiz. Restart calibration to use the quiz screen size.");
+    }
+  });
   stop.onclick = () => finish("Camera stopped.", "instruction");
   document.addEventListener("visibilitychange", () => { if (document.hidden && !keepOnHide && !stop.hidden) finish("Camera stopped.", "instruction"); });
   window.addEventListener("pagehide", () => finish("Camera stopped.", "instruction"));
   return {
-    ready: () => Boolean(detector && calibration.length === points.length),
+    ready: () => Boolean(inQuizFullscreen() && detector && calibration.length === points.length),
     busy: () => !stop.hidden,
     stop: () => finish("Camera stopped.", "instruction")
   };
