@@ -93,19 +93,25 @@ function enabled(name) {
   if (value !== 'true' && value !== 'false') fail(name + ' must be true or false.');
   return value === 'true';
 }
+const cameraEnabled = enabled('ENABLE_WEBCAM');
+const tunnelEnabled = enabled('ENABLE_CLOUDFLARE_TUNNEL') && !process.argv.includes('--local');
 const gazeSensitivity = (process.env.GAZE_CALIBRATION_SENSITIVITY || 'standard').trim().toLowerCase();
 if (!['standard', 'high'].includes(gazeSensitivity)) fail('GAZE_CALIBRATION_SENSITIVITY must be standard or high.');
 const gazeAttribute = 'data-gaze-sensitivity="' + gazeSensitivity + '"';
 let template = readFileSync(file('index.html'), 'utf8')
   .replace('id="gaze-options"', 'id="gaze-options" ' + gazeAttribute);
+if (!cameraEnabled) {
+  template = template.replace(/<section id="gaze-options"[\s\S]*?<\/section>/, '')
+    .replace('<button id="exam-camera-stop" hidden>Stop camera</button>', '');
+}
 if (!enabled('SHOW_SESSION_LOG')) {
   template = template.replace('<h1>Session log</h1><ol id="log"></ol>', '<h1>Session finished</h1>');
 }
 if (!enabled('SHOW_RESTART_BUTTON')) {
   template = template.replace('<button id="again">Start another session</button>', '');
 }
-const gazeScript = readFileSync(file("gaze.js"));
-const gazeCheck = readFileSync(file('gaze-check.html'), 'utf8').replace('<main>', '<main ' + gazeAttribute + '>');
+const gazeScript = cameraEnabled && readFileSync(file("gaze.js"));
+const gazeCheck = cameraEnabled && readFileSync(file('gaze-check.html'), 'utf8').replace('<main>', '<main ' + gazeAttribute + '>');
 const script = readFileSync(file('monitor.js'));
 const timedEvents = new Set(['Page visible again', 'Window focus returned', 'Gaze outside calibrated range', 'Gaze estimate unavailable']);
 const allowed = new Set([...timedEvents,'Camera monitoring started','Camera monitoring stopped','Extended desktop detected','Extended desktop not reported','Display status unavailable','Window focus lost','Window focus returned','Session started','Entered fullscreen','Exited fullscreen','Page hidden','Page visible again','Session finished','Page closed']);
@@ -183,11 +189,11 @@ const server = http.createServer(async (req,res) => {
       const id = randomBytes(16).toString('hex');
       const page = template.replace('<main id="welcome">', () =>
         '<main id="welcome" data-message="' + attr(welcomeMessage) + '" data-title="' + attr(quizTitle || '') + '" data-minutes="' + minutes + '" data-form="' + attr(form.href) + '" data-ticket="' + id + '.' + sign(classPath + id) + '">')
-        .replace('<script src="monitor.js"', '<script src="/gaze.js" defer></script><script src="/monitor.js"');
+        .replace('<script src="monitor.js"', (cameraEnabled ? '<script src="/gaze.js" defer></script>' : '') + '<script src="/monitor.js"');
       return respond(res,200,page,'text/html; charset=utf-8');
     }
-    if (req.method === 'GET' && req.url === '/gaze.js') return respond(res,200,gazeScript,'text/javascript');
-    if (req.method === 'GET' && req.url === '/gaze-check') return respond(res,200,gazeCheck,'text/html; charset=utf-8');
+    if (cameraEnabled && req.method === 'GET' && req.url === '/gaze.js') return respond(res,200,gazeScript,'text/javascript');
+    if (cameraEnabled && req.method === 'GET' && req.url === '/gaze-check') return respond(res,200,gazeCheck,'text/html; charset=utf-8');
     if (req.method === 'GET' && req.url === '/monitor.js') return respond(res,200,script,'text/javascript');
     if (req.method === 'POST' && req.url === '/api/events') return await receive(req,res);
     return respond(res,404);
@@ -237,7 +243,7 @@ server.listen(port,host,() => {
       console.warn('Could not list LAN addresses:', error.message);
     }
   }
-  if (!process.argv.includes('--local')) startTunnel(origin);
+  if (tunnelEnabled) startTunnel(origin);
 });
 
 function startTunnel(origin) {
