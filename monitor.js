@@ -64,11 +64,13 @@ if (hosted.ticket) {
   el("last-name").disabled = false;
   const params = new URL(hosted.form).searchParams;
   const templateValues = [...params].filter(([key]) => /^entry\.\d+$/.test(key)).map(([, value]) => value);
-  const emailConfigured = templateValues.includes("student@example.com") || params.get("emailAddress") === "student@example.com";
-  for (const [id, enabled] of [["email", emailConfigured], ["student-id", templateValues.includes("STUDENT_ID")]]) {
-    el(id).disabled = !enabled;
-    el(id + "-field").hidden = !enabled;
-  }
+  const emailConfigured = templateValues.includes("student@example.com") || params.has("emailAddress");
+  el("email").disabled = false;
+  el("email").required = emailConfigured;
+  el("email-field").hidden = false;
+  const studentIdConfigured = templateValues.includes("STUDENT_ID");
+  el("student-id").disabled = !studentIdConfigured;
+  el("student-id-field").hidden = !studentIdConfigured;
   el("form-choice").hidden = true;
   el("url").disabled = true;
   try {
@@ -194,8 +196,11 @@ function prefillStudentFields(url, { firstName, lastName, email, studentId }, at
     ["student@example.com", email],
     ["MONITOR_ATTEMPT", attempt]
   ]);
+  const hasEmailQuestion = [...url.searchParams].some(([key, marker]) => /^entry\.\d+$/.test(key) && marker === "student@example.com");
+  if (email && (url.searchParams.has("emailAddress") || !hasEmailQuestion)) {
+    url.searchParams.set("emailAddress", email);
+  }
   for (const [key, marker] of [...url.searchParams]) {
-    if (key === "emailAddress" && marker === "student@example.com") url.searchParams.set(key, email);
     if (!/^entry\.\d+$/.test(key)) continue;
     if (values.has(marker)) url.searchParams.set(key, values.get(marker));
     else url.searchParams.delete(key);
@@ -224,7 +229,7 @@ el("setup").addEventListener("submit", event => {
     }
     details.fullName = details.firstName + " " + details.lastName;
   }
-  if (!el("email").disabled) details.email = el("email").value.trim();
+  if (hosted.ticket && el("email").value.trim()) details.email = el("email").value.trim();
   if (!el("student-id").disabled) {
     details.studentId = el("student-id").value.trim();
     if (!details.studentId || /[\x00-\x1f\x7f-\x9f]/u.test(details.studentId)) {
