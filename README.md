@@ -57,6 +57,8 @@ node --env-file=.env server.mjs
 
 Set `QUIZ_WELCOME_MESSAGE` in `.env` to replace the entire hosted welcome message, including the monitoring notice. Use `<br>` for a line break or `<br><br>` for a blank line. Restart the server after editing the file.
 
+Set `ENABLE_WEBCAM=false` to remove camera controls, calibration and the practice page. If your custom `QUIZ_WELCOME_MESSAGE` mentions the camera, edit that text too. Set `ENABLE_CLOUDFLARE_TUNNEL=false` to skip Cloudflare. Use `HOST=127.0.0.1` for access only from this computer or `HOST=0.0.0.0` for LAN access. Both feature flags default to true and take effect after a server restart. The `--local` option always skips the tunnel.
+
 ### Countdown and command-line options
 
 For a 30-minute exam, start the server with this command:
