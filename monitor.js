@@ -32,7 +32,7 @@ function flushGaze() {
   gazePeriod.flushed = performance.now();
 }
 
-if (hosted.ticket) {
+if (hosted.ticket && el("gaze-options")) {
   el("gaze-options").hidden = false;
   gaze = setupGaze(el("gaze-options"), {
     keepOnHide: true,
@@ -48,6 +48,8 @@ if (hosted.ticket) {
     }
   });
   el("exam-camera-stop").onclick = gaze.stop;
+}
+if (hosted.ticket) {
   el("fullscreen-reminder").hidden = false;
   if (hosted.title) {
     document.title = hosted.title;
