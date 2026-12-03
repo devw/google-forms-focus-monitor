@@ -42,18 +42,33 @@ iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white }
 #gaze-status[data-tone="warning"]:not(:empty) {
   color: #512d08; background: #fff0ca; border-color: #a65a07;
 }
+#gaze-preview:not([hidden]) {
+  display: block; margin: 1rem auto;
+  width: min(14rem, 55vw, 27vh); aspect-ratio: 3 / 4;
+  object-fit: cover; transform: scaleX(-1); border-radius: 50%;
+  background: #19362d; outline: 3px solid #22725e;
+}
+#gaze-preview.tracking {
+  position: fixed; top: 2vh; right: 2vw; margin: 0;
+  width: min(9rem, 20vw, 24vh); pointer-events: none;
+}
+@media (max-width: 62rem) {
+  #gaze-preview.tracking { position: static; margin: 1rem 0 1rem 15%; }
+}
+#gaze-begin:not([hidden]) { display: block; margin: 1rem auto; }
 </style>
 <main id="welcome">
 <h1>Fullscreen Exam</h1>
 <p id="notice">Start a quiz in fullscreen. This page records fullscreen exits and time spent with the quiz tab hidden. The event log stays in this tab and clears on reload.</p>
 <section id="gaze-options" hidden>
 <p><strong>Optional camera monitoring.</strong> Images and eye coordinates stay in your browser. Your teacher receives the time your estimated gaze was outside the calibrated range and the time an estimate was unavailable. You can stop the camera at any time.</p>
-<p>If you are using Google Meet, keep your video on and open the quiz in another tab of the same browser. Select <strong>Enable camera and calibrate</strong>, allow camera access for the quiz, follow the five dots, then select <strong>Start quiz</strong> in this tab.</p>
+<p>If you are using Google Meet, keep your video on and open the quiz in another tab of the same browser. Select <strong>Enable camera and calibrate</strong>, allow camera access, centre your face in the oval, select <strong>Start calibration</strong>, follow the five dots, then select <strong>Start quiz</strong> in this tab.</p>
 <p>If the quiz says the camera is in use, turn off your video in Meet, stay in the call with audio, and try calibration again.</p>
 <button type="button" id="gaze-start">Enable camera and calibrate</button>
 <button type="button" id="gaze-stop" hidden>Stop camera</button>
 <span id="gaze-status" role="status"></span>
-<video hidden muted playsinline></video>
+<video id="gaze-preview" aria-label="Mirrored camera preview" hidden muted playsinline></video>
+<button type="button" id="gaze-begin" hidden>Start calibration</button>
 <button type="button" id="gaze-target" hidden aria-label="Look here and click to calibrate">●</button>
 </section>
 <form id="setup">

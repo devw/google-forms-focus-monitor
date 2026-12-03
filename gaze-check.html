@@ -15,13 +15,28 @@ button { padding: .5rem .8rem }
 #gaze-status[data-tone="warning"]:not(:empty) {
   color: #512d08; background: #fff0ca; border-color: #a65a07;
 }
+#gaze-preview:not([hidden]) {
+  display: block; margin: 1rem auto;
+  width: min(14rem, 55vw, 27vh); aspect-ratio: 3 / 4;
+  object-fit: cover; transform: scaleX(-1); border-radius: 50%;
+  background: #19362d; outline: 3px solid #22725e;
+}
+#gaze-preview.tracking {
+  position: fixed; top: 2vh; right: 2vw; margin: 0;
+  width: min(9rem, 20vw, 24vh); pointer-events: none;
+}
+@media (max-width: 62rem) {
+  #gaze-preview.tracking { position: static; margin: 1rem 0 1rem 15%; }
+}
+#gaze-begin:not([hidden]) { display: block; margin: 1rem auto; }
 </style>
 <main><h1>Optional gaze check</h1>
 <p>Try this before the quiz. Look at the centre and edges, then look toward a second monitor to compare the estimates. Camera images and estimates stay in this tab. The model downloads when you start. The check stops when you leave the tab.</p>
 <button id="gaze-start">Enable camera and start</button><button id="gaze-stop" hidden>Stop camera</button>
 <a href="/">Return to quiz</a>
 <p role="status" id="gaze-status"></p>
-<video hidden muted playsinline></video>
+<video id="gaze-preview" aria-label="Mirrored camera preview" hidden muted playsinline></video>
+<button type="button" id="gaze-begin" hidden>Start calibration</button>
 <button id="gaze-target" hidden aria-label="Look here and click to calibrate">●</button></main>
 <script src="/gaze.js"></script>
 <script>setupGaze(document.querySelector("main"));</script></html>

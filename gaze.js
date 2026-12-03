@@ -1,6 +1,7 @@
 function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = false, examActive = () => false } = {}) {
   const byId = id => root.querySelector("#gaze-" + id);
   const start = byId("start"), stop = byId("stop"), status = byId("status"), target = byId("target");
+  const begin = byId("begin");
   const video = root.querySelector("video");
   const base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
   const model = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -27,6 +28,8 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     clearInterval(interval);
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
+    video.hidden = begin.hidden = true;
+    video.classList.remove("tracking");
     video.srcObject = null;
     detector?.close();
     detector = null;
@@ -107,7 +110,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     spreads.push([0,1].map(axis => median(samples.map(p => Math.abs(p[axis] - centre[axis])))));
     calibration.push(centre);
     if (calibration.length < points.length) return aim();
-    target.hidden = true;
+    target.hidden = video.hidden = true;
     const failedAxes = [0,1].filter(axis => {
       const mid = calibration[0][axis], first = calibration[1+2*axis][axis]-mid, second = calibration[2+2*axis][axis]-mid;
       const noise = Math.max(spreads[0][axis], spreads[1+2*axis][axis], spreads[2+2*axis][axis]);
@@ -159,7 +162,9 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       await video.play();
       if (run !== generation) return;
       stage = "Model loading";
-      showStatus("Camera active. Loading the gaze check…");
+      video.hidden = false;
+      showStatus("Centre your face in the oval with both eyes visible. Loading the gaze check…");
+      video.scrollIntoView({ block: "nearest" });
       const {FaceLandmarker, FilesetResolver} = await import(base + "/vision_bundle.mjs");
       const files = await FilesetResolver.forVisionTasks(base + "/wasm");
       if (run !== generation) return;
@@ -173,11 +178,20 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       calibration = [];
       spreads = [];
       lastTime = -1;
-      aim();
-      interval = setInterval(() => {
-        try { onSample(sample() || "unavailable"); } catch (error) { showFailure("Gaze estimation", error); }
-      }, 200);
+      showStatus("Centre your face in the oval with both eyes visible. Select Start calibration, then look at each green dot and keep your head still.");
+      begin.hidden = false;
+      begin.scrollIntoView({ block: "nearest" });
     } catch (error) { if (run === generation) showFailure(stage, error); }
+  };
+  begin.onclick = () => {
+    if (begin.hidden || !detector || !inQuizFullscreen()) return;
+    begin.hidden = true;
+    video.classList.add("tracking");
+    aim();
+    status.scrollIntoView({ block: "nearest" });
+    interval = setInterval(() => {
+      try { onSample(sample() || "unavailable"); } catch (error) { showFailure("Gaze estimation", error); }
+    }, 200);
   };
   document.addEventListener("fullscreenchange", () => {
     if (!inQuizFullscreen() && !stop.hidden && !examActive()) {
