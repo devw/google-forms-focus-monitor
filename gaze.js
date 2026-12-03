@@ -64,7 +64,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     return document.fullscreenElement === document.documentElement;
   }
 
-  function sample() {
+  function sample(directions) {
     if (!inQuizFullscreen()) {
       samples = [];
       return "unavailable";
@@ -95,13 +95,20 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       showStatus(calibrationPrompt(true));
       return;
     }
-    const outside = [0,1].some(axis => {
+    for (const axis of [0, 1]) {
       const values = calibration.map(p => p[axis]);
       const low = Math.min(...values), high = Math.max(...values);
       const margin = (high-low)*.15;
       const value = median(samples.map(p => p[axis]));
-      return value < low-margin || value > high+margin;
-    });
+      if (value >= low - margin && value <= high + margin) continue;
+      // Use the participant's calibration to account for mirrored camera axes.
+      const first = values[1 + 2 * axis];
+      const second = values[2 + 2 * axis];
+      const nearerFirst = Math.abs(value - first) < Math.abs(value - second);
+      const labels = axis === 0 ? ["left", "right"] : ["up", "down"];
+      directions.push(labels[nearerFirst ? 0 : 1]);
+    }
+    const outside = directions.length > 0;
     if (!keepOnHide || !target.hidden) showStatus(outside ? "Estimated gaze outside the calibrated range." : "Estimated gaze within the calibrated range.");
     return outside ? "outside" : "within";
   }
@@ -196,7 +203,8 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     aim();
     status.scrollIntoView({ block: "nearest" });
     interval = setInterval(() => {
-      try { onSample(sample() || "unavailable"); } catch (error) { showFailure("Gaze estimation", error); }
+      const directions = [];
+      try { onSample(sample(directions) || "unavailable", directions); } catch (error) { showFailure("Gaze estimation", error); }
     }, 200);
   };
   document.addEventListener("fullscreenchange", () => {

@@ -1,5 +1,13 @@
 // English source text maps to Italian and French. Event keys stay in English.
 const translations = {
+  "Gaze demo": ["Demo dello sguardo","Démonstration du regard"],
+  "left": ["sinistra","gauche"],
+  "right": ["destra","droite"],
+  "up": ["alto","haut"],
+  "down": ["basso","bas"],
+  "Estimated direction": ["Direzione stimata","Direction estimée"],
+  "Saving failed. Check the local report.": ["Salvataggio fallito. Controlla il registro locale.","Échec de l’enregistrement. Vérifiez le journal local."],
+  "Adult demo. Starting the camera enables permanent local storage of estimated directions lasting at least two seconds, timestamps and durations. Images stay in this browser. Stop the camera to end the demo.": ["Demo per adulti. Attivando la webcam autorizzi il salvataggio permanente sul computer delle direzioni stimate per almeno due secondi, con orario e durata. Le immagini restano nel browser. Spegni la webcam per terminare.","Démonstration pour adultes. Activer la webcam lance l’enregistrement permanent sur cet ordinateur des directions estimées pendant au moins deux secondes, avec les horaires et les durées. Les images restent dans le navigateur. Coupez la webcam pour terminer."],
   "Fullscreen Exam": ["Esame a schermo intero","Examen en plein écran"],
   "Start a quiz in fullscreen. This page records fullscreen exits and time spent with the quiz tab hidden. The event log stays in this tab and clears on reload.": ["Avvia il quiz a schermo intero. Il registro conserva le uscite e il tempo con la scheda nascosta fino al ricaricamento.","Lancez le quiz en plein écran. Le journal conserve les sorties et la durée de masquage de l’onglet jusqu’au rechargement."],
   "Optional camera monitoring.": ["Monitoraggio facoltativo tramite webcam.","Suivi facultatif par webcam."],

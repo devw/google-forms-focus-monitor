@@ -165,3 +165,11 @@ Local configuration lives in `.env`. The SQLite database and signing key live in
 ## Contributing
 
 Test with a sample form and fictitious identifiers. Try answering a question, switching tabs, pressing Escape and returning to fullscreen. Verify the event sequence in the local report and confirm that submissions reach Google Forms. For sign-in-required quizzes, check the embedded Google sign-in flow using your students' browser and account settings. Include browser and operating system details when [reporting an issue](https://github.com/devw/google-forms-focus-monitor/issues).
+
+## Local gaze demonstration for adult volunteers
+
+Run `node --env-file=.env gaze-demo.mjs` and open http://127.0.0.1:8001 on the same computer. This standalone demo uses the quiz calibration, language and sensitivity settings. Camera activation is explicit. It runs independently of the hosted quiz and its webcam toggle. It needs internet access to load the model.
+
+Each direction beyond the calibrated margin for at least two continuous seconds creates an episode. Directions are relative to the participant. Diagonals may produce overlapping episodes. Returning, losing the estimate or stopping the camera ends an episode. Timing is approximate (200 ms sampling and a rolling median). The screen shows current directions and the terminal prints duration updates. Stop the camera before closing the server to allow final updates.
+
+Run `node gaze-demo.mjs --report` to see UTC start/end times, duration and random session IDs. The separate file `data/gaze-demo.sqlite` persists across restarts until manually removed with the demo stopped. No names, video or eye coordinates are stored. A direction estimate cannot identify what someone looked at.
