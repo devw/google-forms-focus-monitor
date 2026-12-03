@@ -1,0 +1,131 @@
+// English source text maps to Italian and French. Event keys stay in English.
+const translations = {
+  "Fullscreen Exam": ["Esame a schermo intero","Examen en plein écran"],
+  "Start a quiz in fullscreen. This page records fullscreen exits and time spent with the quiz tab hidden. The event log stays in this tab and clears on reload.": ["Avvia il quiz a schermo intero. Il registro conserva le uscite e il tempo con la scheda nascosta fino al ricaricamento.","Lancez le quiz en plein écran. Le journal conserve les sorties et la durée de masquage de l’onglet jusqu’au rechargement."],
+  "Optional camera monitoring.": ["Monitoraggio facoltativo tramite webcam.","Suivi facultatif par webcam."],
+  "Images and eye coordinates stay in your browser. Your teacher receives the time your estimated gaze was outside the calibrated range and the time an estimate was unavailable. You can stop the camera at any time.": ["Immagini e coordinate degli occhi restano nel browser. Il docente riceve la durata stimata dello sguardo fuori dall’area calibrata e il tempo senza stima. Puoi spegnere la webcam in qualsiasi momento.","Les images et les coordonnées des yeux restent dans le navigateur. L’enseignant reçoit la durée estimée du regard hors de la zone calibrée et la durée sans estimation. Vous pouvez couper la webcam à tout moment."],
+  "If you are using Google Meet, keep your video on and open the quiz in another tab of the same browser. Select": ["Se usi Google Meet, lascia acceso il video e apri il quiz in un’altra scheda dello stesso browser. Seleziona","Si vous utilisez Google Meet, gardez la vidéo activée et ouvrez le quiz dans un autre onglet du même navigateur. Sélectionnez"],
+  "Enable camera and calibrate": ["Attiva la webcam e calibra","Activer la webcam et calibrer"],
+  ", allow camera access, centre your face in the oval, select": [", consenti l’accesso, centra il viso nell’ovale e seleziona",", autorisez l’accès, centrez votre visage dans l’ovale et sélectionnez"],
+  "Start calibration": ["Avvia calibrazione","Démarrer le calibrage"],
+  ", follow the five dots, then select": [", segui i cinque punti e seleziona",", suivez les cinq points puis sélectionnez"],
+  "Start quiz": ["Inizia il quiz","Commencer le quiz"],
+  "in this tab.": ["in questa scheda.","dans cet onglet."],
+  "If the quiz says the camera is in use, turn off your video in Meet, stay in the call with audio, and try calibration again.": ["Se la webcam è occupata, disattiva il video in Meet, resta in chiamata con l’audio e riprova.","Si la webcam est occupée, coupez la vidéo dans Meet, gardez l’audio et réessayez."],
+  "Stop camera": ["Spegni webcam","Couper la webcam"],
+  "Mirrored camera preview": ["Anteprima speculare della webcam","Aperçu en miroir de la webcam"],
+  "Look here and click to calibrate": ["Guarda qui e clicca per calibrare","Regardez ici et cliquez pour calibrer"],
+  "Google Form respondent link": ["Link al modulo","Lien du formulaire"],
+  "First Name": ["Nome","Prénom"],
+  "Enter your first name": ["Scrivi il tuo nome","Saisissez votre prénom"],
+  "Last Name": ["Cognome","Nom de famille"],
+  "Enter your last name": ["Scrivi il tuo cognome","Saisissez votre nom de famille"],
+  "Email": ["Email","E-mail"],
+  "Enter your email address": ["Scrivi il tuo indirizzo email","Saisissez votre adresse e-mail"],
+  "Student ID": ["Matricola","Numéro étudiant"],
+  "Enter your student ID as registered with the university": ["Inserisci la matricola assegnata dall’università","Saisissez le numéro attribué par votre université"],
+  "The monitor records window focus changes and whether your browser reports an extended desktop. Please stay in fullscreen during the quiz. Your instructor can review fullscreen exits and may take them into account when grading. If you exit by mistake, select": ["Il sistema registra i cambi di focus della finestra e se il browser segnala un desktop esteso. Resta a schermo intero. Il docente può tenere conto delle uscite nella valutazione. Se esci per errore, seleziona","Le système enregistre les changements de fenêtre active et si le navigateur signale un bureau étendu. Restez en plein écran. L’enseignant peut tenir compte des sorties dans la notation. En cas de sortie accidentelle, sélectionnez"],
+  "Return to fullscreen": ["Torna a schermo intero","Revenir en plein écran"],
+  "Quiz session": ["Sessione del quiz","Session du quiz"],
+  "Finish session": ["Termina sessione","Terminer la session"],
+  "Google Forms quiz": ["Quiz di Google Moduli","Quiz Google Forms"],
+  "Session log": ["Registro della sessione","Journal de la session"],
+  "Start another session": ["Inizia un’altra sessione","Démarrer une autre session"],
+  "Optional gaze check": ["Prova dello sguardo","Test du regard"],
+  "Try this before the quiz. Look at the centre and edges, then look toward a second monitor to compare the estimates. Camera images and estimates stay in this tab. The model downloads when you start. The check stops when you leave the tab.": ["Prima del quiz, guarda il centro, i bordi e poi un secondo schermo per confrontare le stime. Immagini e stime restano nella scheda. Il modello si scarica all’avvio. La prova si interrompe quando lasci la scheda.","Avant le quiz, regardez le centre, les bords puis un deuxième écran pour comparer les estimations. Images et estimations restent dans cet onglet. Le modèle se télécharge au démarrage. Le test s’arrête quand vous quittez l’onglet."],
+  "Enable camera and start": ["Attiva la webcam e inizia","Activer la webcam et commencer"],
+  "Return to quiz": ["Torna al quiz","Revenir au quiz"],
+  "in the centre": ["al centro","au centre"],
+  "on the left": ["a sinistra","à gauche"],
+  "on the right": ["a destra","à droite"],
+  "at the top": ["in alto","en haut"],
+  "at the bottom": ["in basso","en bas"],
+  "Click the dot.": ["Clicca sul punto.","Cliquez sur le point."],
+  "Hold your head still.": ["Tieni ferma la testa.","Gardez la tête immobile."],
+  "Waiting for camera frames.": ["In attesa delle immagini dalla webcam.","En attente des images de la webcam."],
+  "Estimate unavailable. Face the camera so both eyes are visible.": ["Stima non disponibile. Rivolgi il viso verso la webcam con entrambi gli occhi visibili.","Estimation indisponible. Tournez le visage vers la webcam en gardant les deux yeux visibles."],
+  "Estimated gaze outside the calibrated range.": ["Sguardo stimato fuori dall’area calibrata.","Regard estimé hors de la zone calibrée."],
+  "Estimated gaze within the calibrated range.": ["Sguardo stimato nell’area calibrata.","Regard estimé dans la zone calibrée."],
+  "left and right": ["sinistra e destra","gauche et droite"],
+  "up and down": ["alto e basso","haut et bas"],
+  "Allow camera access for this site and browser in your system settings.": ["Consenti l’accesso alla webcam per questo sito e per il browser nelle impostazioni di sistema.","Autorisez la webcam pour ce site et pour le navigateur dans les réglages du système."],
+  "Connect or enable a camera and retry.": ["Collega o attiva la webcam e riprova.","Branchez ou activez la webcam et réessayez."],
+  "Check whether another app is using the camera.": ["Controlla se un’altra applicazione usa la webcam.","Vérifiez si une autre application utilise la webcam."],
+  "Enable fullscreen in your browser and retry calibration.": ["Abilita lo schermo intero nel browser e riprova.","Activez le plein écran dans le navigateur et réessayez."],
+  "Camera access": ["Accesso alla webcam","Accès à la webcam"],
+  "See the browser console for details.": ["Consulta la console del browser per i dettagli.","Consultez la console du navigateur pour plus de détails."],
+  "Entering fullscreen for calibration…": ["Passaggio a schermo intero per la calibrazione…","Passage en plein écran pour le calibrage…"],
+  "Camera API unavailable. Open the HTTPS quiz link or localhost in a camera-capable browser.": ["Webcam non disponibile. Apri il link HTTPS o localhost in un browser compatibile.","Webcam indisponible. Ouvrez le lien HTTPS ou localhost dans un navigateur compatible."],
+  "Fullscreen is required for calibration. Please try again.": ["La calibrazione richiede lo schermo intero. Riprova.","Le calibrage nécessite le plein écran. Réessayez."],
+  "Allow camera access to begin.": ["Consenti l’accesso alla webcam per iniziare.","Autorisez l’accès à la webcam pour commencer."],
+  "Camera disconnected.": ["Webcam scollegata.","Webcam déconnectée."],
+  "Camera playback": ["Avvio del video","Démarrage de la vidéo"],
+  "Model loading": ["Caricamento del modello","Chargement du modèle"],
+  "Centre your face in the oval with both eyes visible. Loading the gaze check…": ["Centra il volto nell’ovale con entrambi gli occhi visibili. Caricamento in corso…","Centrez le visage dans l’ovale avec les deux yeux visibles. Chargement…"],
+  "Fullscreen ended. Restart calibration to use the quiz screen size.": ["Schermo intero interrotto. Ripeti la calibrazione a schermo intero.","Plein écran interrompu. Recommencez le calibrage en plein écran."],
+  "Centre your face in the oval with both eyes visible. Select Start calibration, then look at each green dot and keep your head still.": ["Centra il volto nell’ovale con entrambi gli occhi visibili. Seleziona Avvia calibrazione, poi guarda ogni punto verde tenendo ferma la testa.","Centrez le visage dans l’ovale avec les deux yeux visibles. Sélectionnez Démarrer le calibrage, puis regardez chaque point vert en gardant la tête immobile."],
+  "Gaze estimation": ["Stima dello sguardo","Estimation du regard"],
+  "Fullscreen ended before the quiz. Restart calibration to use the quiz screen size.": ["Schermo intero interrotto prima del quiz. Ripeti la calibrazione a schermo intero.","Plein écran interrompu avant le quiz. Recommencez le calibrage en plein écran."],
+  "Camera stopped.": ["Webcam spenta.","Webcam arrêtée."],
+  "Gaze outside calibrated range": ["Sguardo stimato fuori dall’area calibrata","Regard estimé hors de la zone calibrée"],
+  "Gaze estimate unavailable": ["Stima dello sguardo non disponibile","Estimation du regard indisponible"],
+  "Camera monitoring stopped": ["Monitoraggio webcam terminato","Suivi par webcam arrêté"],
+  "Events awaiting delivery. Keep this tab open to retry.": ["Eventi in attesa di invio. Lascia aperta la scheda per riprovare.","Événements en attente d’envoi. Gardez cet onglet ouvert pour réessayer."],
+  "Events awaiting delivery in memory. Keep this page open to retry.": ["Eventi in memoria in attesa di invio. Lascia aperta la pagina.","Événements en mémoire en attente d’envoi. Gardez cette page ouverte."],
+  "Session started": ["Sessione iniziata","Session démarrée"],
+  "Window focus returned": ["Finestra di nuovo attiva","Fenêtre à nouveau active"],
+  "Window focus lost": ["Finestra non più attiva","Fenêtre inactive"],
+  "Display status unavailable": ["Stato degli schermi non disponibile","État des écrans indisponible"],
+  "Extended desktop detected": ["Desktop esteso rilevato","Bureau étendu détecté"],
+  "Extended desktop not reported": ["Desktop esteso non segnalato","Bureau étendu non signalé"],
+  "Time is up: 00:00": ["Tempo scaduto: 00:00","Temps écoulé : 00:00"],
+  "Fullscreen unavailable. The quiz can continue.": ["Schermo intero non disponibile. Puoi continuare il quiz.","Plein écran indisponible. Vous pouvez continuer le quiz."],
+  "Fullscreen is unavailable. You can try again.": ["Schermo intero non disponibile. Puoi riprovare.","Plein écran indisponible. Vous pouvez réessayer."],
+  "Paste the full docs.google.com respondent link ending in /viewform.": ["Incolla il link completo di docs.google.com che termina con /viewform.","Collez le lien complet de docs.google.com se terminant par /viewform."],
+  "Enter your first and last name.": ["Inserisci nome e cognome.","Saisissez votre prénom et votre nom."],
+  "Enter your student ID.": ["Inserisci la matricola.","Saisissez votre numéro étudiant."],
+  "Finish calibration or select Stop camera to begin without it.": ["Completa la calibrazione o seleziona Spegni webcam per iniziare senza webcam.","Terminez le calibrage ou sélectionnez Couper la webcam pour commencer sans webcam."],
+  "Camera monitoring started": ["Monitoraggio webcam iniziato","Suivi par webcam démarré"],
+  "Fullscreen active": ["Schermo intero attivo","Plein écran actif"],
+  "Fullscreen exited": ["Schermo intero disattivato","Plein écran désactivé"],
+  "Entered fullscreen": ["Schermo intero attivato","Passage en plein écran"],
+  "Exited fullscreen": ["Uscita da schermo intero","Sortie du plein écran"],
+  "You have left fullscreen. Your instructor can review this event and may take it into account when grading.": ["Hai lasciato lo schermo intero. Il docente può vedere questo evento e tenerne conto nella valutazione.","Vous avez quitté le plein écran. L’enseignant peut voir cet événement et en tenir compte dans la notation."],
+  "You have left fullscreen. This event is recorded in your session log.": ["Hai lasciato lo schermo intero. L’evento compare nel registro.","Vous avez quitté le plein écran. Cet événement figure dans le journal."],
+  "Page hidden": ["Pagina nascosta","Page masquée"],
+  "Page visible again": ["Pagina di nuovo visibile","Page à nouveau visible"],
+  "Finish monitoring? Submit your answers inside Google Forms first.": ["Vuoi terminare il monitoraggio? Assicurati di aver inviato le risposte in Google Moduli.","Voulez-vous terminer le suivi ? Vérifiez que vous avez envoyé vos réponses dans Google Forms."],
+  "Session finished": ["Sessione terminata","Session terminée"],
+  "Page closed": ["Pagina chiusa","Page fermée"],
+  "Calibration complete.": ["Calibrazione riuscita.","Calibrage réussi."],
+  "Step {step} of 5. Look at the green dot {position}.": ["Passaggio {step} di 5. Guarda il punto verde {position}.","Étape {step} sur 5. Regardez le point vert {position}."],
+  "Calibration could not distinguish {directions}. Try again. Look directly at each dot and hold still until you can click it.": ["La calibrazione non ha distinto {directions}. Riprova. Guarda direttamente ogni punto e tieni ferma la testa finché puoi cliccarlo.","Le calibrage n’a pas distingué {directions}. Réessayez. Regardez chaque point et gardez la tête immobile jusqu’à pouvoir cliquer dessus."],
+  "Fullscreen": ["Schermo intero","Plein écran"],
+  "Failed": ["Errore","Échec"],
+  "Time left": ["Tempo rimasto","Temps restant"],
+  "Check your position.": ["Controlla la tua posizione.","Vérifiez votre position."],
+  "Keep both eyes visible.": ["Tieni entrambi gli occhi visibili.","Gardez les deux yeux visibles."],
+  "Enter your details and select Start quiz.<br>In Google Forms, check your prefilled details and select Next to begin the exercises.<br>Your teacher receives your details and a record of fullscreen changes and time spent away from the quiz tab.": ["Inserisci i tuoi dati e seleziona Inizia il quiz.<br>In Google Moduli controlla i dati precompilati e seleziona Avanti per iniziare gli esercizi.<br>Il docente riceve i tuoi dati, i cambi di modalità a schermo intero e il tempo trascorso fuori dalla scheda del quiz.","Saisissez vos informations et sélectionnez Commencer le quiz.<br>Dans Google Forms, vérifiez les champs préremplis puis sélectionnez Suivant pour commencer les exercices.<br>L’enseignant reçoit vos informations, les changements de mode plein écran et le temps passé hors de l’onglet du quiz."],
+  "Enter your details and select Start quiz.<br>In Google Forms, check your prefilled details and select Next to begin the exercises.<br>Your teacher receives your details and a record of fullscreen changes and time spent away from the quiz tab.<br>The report also shows when the quiz window loses or regains focus and whether your browser reports an extended desktop.": ["Inserisci i tuoi dati e seleziona Inizia il quiz.<br>In Google Moduli controlla i dati precompilati e seleziona Avanti per iniziare gli esercizi.<br>Il docente riceve i tuoi dati, i cambi di modalità a schermo intero e il tempo trascorso fuori dalla scheda del quiz.<br>Il registro indica anche i cambi di focus e se il browser segnala un desktop esteso.","Saisissez vos informations et sélectionnez Commencer le quiz.<br>Dans Google Forms, vérifiez les champs préremplis puis sélectionnez Suivant pour commencer les exercices.<br>L’enseignant reçoit vos informations, les changements de mode plein écran et le temps passé hors de l’onglet du quiz.<br>Le journal indique aussi les changements de fenêtre active et si le navigateur signale un bureau étendu."]
+};
+
+const languageIndex = ["it", "fr"].indexOf(document.documentElement.lang);
+
+function translate(source) {
+  return translations[source]?.[languageIndex] ?? source;
+}
+
+if (languageIndex >= 0) {
+  document.title = translate(document.title);
+  for (const element of document.body.querySelectorAll("*")) {
+    if (element.tagName === "SCRIPT") continue;
+    for (const attr of ["aria-label", "placeholder", "title"]) {
+      if (element.hasAttribute(attr)) element.setAttribute(attr, translate(element.getAttribute(attr)));
+    }
+    for (const node of element.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const key = node.data.trim();
+      if (key) node.data = node.data.replace(key, () => translate(key));
+    }
+  }
+}

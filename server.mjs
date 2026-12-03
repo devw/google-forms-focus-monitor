@@ -93,12 +93,17 @@ function enabled(name) {
   if (value !== 'true' && value !== 'false') fail(name + ' must be true or false.');
   return value === 'true';
 }
+const language = (process.env.QUIZ_LANGUAGE ?? "en").trim().toLowerCase();
+if (!["en", "it", "fr"].includes(language)) fail("QUIZ_LANGUAGE must be en, it or fr.");
+const translations = readFileSync(file("i18n.js"));
 const cameraEnabled = enabled('ENABLE_WEBCAM');
 const tunnelEnabled = enabled('ENABLE_CLOUDFLARE_TUNNEL') && !process.argv.includes('--local');
 const gazeSensitivity = (process.env.GAZE_CALIBRATION_SENSITIVITY || 'standard').trim().toLowerCase();
 if (!['standard', 'high'].includes(gazeSensitivity)) fail('GAZE_CALIBRATION_SENSITIVITY must be standard or high.');
 const gazeAttribute = 'data-gaze-sensitivity="' + gazeSensitivity + '"';
 let template = readFileSync(file('index.html'), 'utf8')
+  .replace('lang="en"', 'lang="' + language + '"')
+  .replace('src="i18n.js"', 'src="/i18n.js"')
   .replace('id="gaze-options"', 'id="gaze-options" ' + gazeAttribute);
 if (!cameraEnabled) {
   template = template.replace(/<section id="gaze-options"[\s\S]*?<\/section>/, '')
@@ -111,7 +116,7 @@ if (!enabled('SHOW_RESTART_BUTTON')) {
   template = template.replace('<button id="again">Start another session</button>', '');
 }
 const gazeScript = cameraEnabled && readFileSync(file("gaze.js"));
-const gazeCheck = cameraEnabled && readFileSync(file('gaze-check.html'), 'utf8').replace('<main>', '<main ' + gazeAttribute + '>');
+const gazeCheck = cameraEnabled && readFileSync(file('gaze-check.html'), 'utf8').replace('lang="en"', 'lang="' + language + '"').replace('<main>', '<main ' + gazeAttribute + '>');
 const script = readFileSync(file('monitor.js'));
 const timedEvents = new Set(['Page visible again', 'Window focus returned', 'Gaze outside calibrated range', 'Gaze estimate unavailable']);
 const allowed = new Set([...timedEvents,'Camera monitoring started','Camera monitoring stopped','Extended desktop detected','Extended desktop not reported','Display status unavailable','Window focus lost','Window focus returned','Session started','Entered fullscreen','Exited fullscreen','Page hidden','Page visible again','Session finished','Page closed']);
@@ -194,6 +199,7 @@ const server = http.createServer(async (req,res) => {
     }
     if (cameraEnabled && req.method === 'GET' && req.url === '/gaze.js') return respond(res,200,gazeScript,'text/javascript');
     if (cameraEnabled && req.method === 'GET' && req.url === '/gaze-check') return respond(res,200,gazeCheck,'text/html; charset=utf-8');
+    if (req.method === 'GET' && req.url === '/i18n.js') return respond(res,200,translations,'text/javascript');
     if (req.method === 'GET' && req.url === '/monitor.js') return respond(res,200,script,'text/javascript');
     if (req.method === 'POST' && req.url === '/api/events') return await receive(req,res);
     return respond(res,404);

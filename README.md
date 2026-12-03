@@ -101,6 +101,12 @@ node server.mjs --clear-report
 
 This permanently clears all local events, participant details and imported email addresses. The class link and quiz configuration can be reused. Responses submitted to Google Forms are managed separately.
 
+## Student language and webcam feedback
+
+Set `QUIZ_LANGUAGE=it`, `fr` or `en` (default) in `.env` and restart the server. The welcome page, calibration, exam toolbar, session log and standalone camera check use this language. Write custom titles and instructions in the chosen language, or omit those settings for translated defaults. Google Forms receives a language preference. Authored questions keep their original language.
+
+Successful calibration shows a confirmation before the quiz. During the quiz, a toolbar warning appears after about 1.5 seconds outside the calibrated range or without an estimate. It clears when the estimate returns within range. This delay only affects the display. The practice page shows live feedback.
+
 ## Prefill the student name in Google Forms
 
 In the Google Forms editor, choose **Pre-fill form**. Type `FIRST_NAME` into the First Name answer and `LAST_NAME` into Last Name. Copy the generated full link to `FORM_URL` in your local `.env`, restart the server, and distribute the printed class URL. The monitor substitutes the student's name before opening the embedded form. The student can review both answers. Each input fills its corresponding answer, preserving compound given and family names.

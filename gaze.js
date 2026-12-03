@@ -12,19 +12,21 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
   let generation = 0, stream, detector, interval, calibration = [], samples = [], lastTime = -1;
 
   function showStatus(message, tone = "instruction") {
+    message = translate(message);
     if (status.dataset.tone !== tone) status.dataset.tone = tone;
     if (status.textContent !== message) status.textContent = message;
   }
 
   function calibrationPrompt(ready) {
     const position = ["in the centre", "on the left", "on the right", "at the top", "at the bottom"][calibration.length];
-    return `Step ${calibration.length + 1} of 5. Look at the green dot ${position}. ` +
-      (ready ? "Click the dot." : "Hold your head still.");
+    return translate("Step {step} of 5. Look at the green dot {position}.")
+      .replace("{step}", calibration.length + 1).replace("{position}", translate(position)) +
+      " " + translate(ready ? "Click the dot." : "Hold your head still.");
   }
 
   function finish(message, tone = "warning") {
     generation++;
-    onStop();
+    onStop(translate(message));
     clearInterval(interval);
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
@@ -68,7 +70,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       return "unavailable";
     }
     if (video.readyState < 2 || video.currentTime === lastTime) {
-      showStatus("Waiting for camera frames.", "warning");
+      if (!keepOnHide || !target.hidden) showStatus("Waiting for camera frames.", "warning");
       samples = [];
       target.disabled = true;
       return "unavailable";
@@ -79,7 +81,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
     const a = face && eye(face,468,33,133,159,145);
     const b = face && eye(face,473,362,263,386,374);
     if (!a || !b) {
-      showStatus("Estimate unavailable. Face the camera so both eyes are visible.", "warning");
+      if (!keepOnHide || !target.hidden) showStatus("Estimate unavailable. Face the camera so both eyes are visible.", "warning");
       samples = [];
       target.disabled = true;
       return;
@@ -100,7 +102,7 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       const value = median(samples.map(p => p[axis]));
       return value < low-margin || value > high+margin;
     });
-    showStatus(outside ? "Estimated gaze outside the calibrated range." : "Estimated gaze within the calibrated range.");
+    if (!keepOnHide || !target.hidden) showStatus(outside ? "Estimated gaze outside the calibrated range." : "Estimated gaze within the calibrated range.");
     return outside ? "outside" : "within";
   }
 
@@ -118,9 +120,13 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       return first*second >= 0 || Math.min(Math.abs(first),Math.abs(second)) < minimum;
     });
     if (failedAxes.length) {
-      const directions = failedAxes.map(axis => axis === 0 ? "left and right" : "up and down").join(", ");
-      finish("Estimate unavailable. Try calibration again for " + directions + ". Look directly at each dot and hold still until it can be clicked.");
+      const directions = failedAxes.map(axis => translate(axis === 0 ? "left and right" : "up and down")).join(", ");
+      finish(translate("Calibration could not distinguish {directions}. Try again. Look directly at each dot and hold still until you can click it.")
+        .replace("{directions}", directions));
+      return;
     }
+    samples = [];
+    showStatus("Calibration complete.");
   };
 
   function showFailure(stage, error) {
@@ -131,8 +137,8 @@ function setupGaze(root, { onSample = () => {}, onStop = () => {}, keepOnHide = 
       NotReadableError: "Check whether another app is using the camera."
     };
     const hint = stage === "Fullscreen" ? "Enable fullscreen in your browser and retry calibration." : stage === "Camera access" && hints[error?.name];
-    finish(stage + " failed (" + (error?.name || "Error") + "). " +
-      (hint || "See the browser console for details."));
+    finish(translate("Failed") + " – " + translate(stage) + " (" + (error?.name || "Error") + "). " +
+      translate(hint || "See the browser console for details."));
   }
 
   start.onclick = async () => {

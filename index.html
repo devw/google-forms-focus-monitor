@@ -56,6 +56,11 @@ iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white }
   #gaze-preview.tracking { position: static; margin: 1rem 0 1rem 15%; }
 }
 #gaze-begin:not([hidden]) { display: block; margin: 1rem auto; }
+#gaze-warning {
+  grid-column: 1; padding: .4rem .65rem; border-radius: .35rem;
+  background: #fff0ca; color: #512d08; border-left: .3rem solid #a65a07;
+  font-weight: 600; line-height: 1.3;
+}
 </style>
 <main id="welcome">
 <h1>Fullscreen Exam</h1>
@@ -92,6 +97,7 @@ iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white }
 </main>
 <section id="exam" hidden aria-label="Quiz session">
 <nav>
+<span id="gaze-warning" role="status" aria-live="polite" hidden></span>
 <div class="quiz-clock">
   <span class="clock-face" aria-hidden="true"><i id="minute-hand"></i><i id="second-hand"></i></span>
   <span id="countdown" role="timer"></span>
@@ -106,5 +112,6 @@ iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white }
 </section>
 <main id="summary" hidden><h1>Session log</h1><ol id="log"></ol><button id="again">Start another session</button></main>
 <p id="delivery" role="status" hidden></p>
+<script src="i18n.js" defer></script>
 <script src="monitor.js" defer></script>
 </html>

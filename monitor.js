@@ -10,9 +10,35 @@ let gaze;
 let gazePeriod;
 const gazeTotals = { outside: 0, unavailable: 0 };
 
+let warningState;
+let warningSince;
+
+function showGazeWarning(message) {
+  const warning = el("gaze-warning");
+  if (warning.textContent === message) return;
+  warning.hidden = !message;
+  warning.textContent = message;
+}
+
+function updateGazeWarning(state, now) {
+  if (state !== warningState) {
+    warningState = state;
+    warningSince = now;
+    showGazeWarning("");
+  }
+  // Ignore brief blinks and transient estimates in the UI only.
+  if (state === "paused" || state === "within" || now - warningSince < 1500) return;
+  if (state === "outside") {
+    showGazeWarning(translate("Estimated gaze outside the calibrated range.") + " " + translate("Check your position."));
+  } else {
+    showGazeWarning(translate("Gaze estimate unavailable") + ". " + translate("Keep both eyes visible."));
+  }
+}
+
 function collectGaze(state) {
   if (!gazePeriod) return;
   const now = performance.now();
+  updateGazeWarning(document.hidden || !document.fullscreenElement ? "paused" : state, now);
   const elapsed = now - gazePeriod.time;
   // A suspended tab provides no observations during the sampling gap.
   const observed = Math.min(elapsed, 500);
@@ -38,11 +64,12 @@ if (hosted.ticket && el("gaze-options")) {
     keepOnHide: true,
     examActive: () => Boolean(session),
     onSample: collectGaze,
-    onStop() {
+    onStop(message) {
       if (!gazePeriod) return;
       collectGaze("unavailable");
       flushGaze();
       gazePeriod = null;
+      showGazeWarning(message);
       el("exam-camera-stop").hidden = true;
       recordEvent("Camera monitoring stopped");
     }
@@ -52,12 +79,12 @@ if (hosted.ticket && el("gaze-options")) {
 if (hosted.ticket) {
   el("fullscreen-reminder").hidden = false;
   if (hosted.title) {
-    document.title = hosted.title;
-    el("welcome").querySelector("h1").textContent = hosted.title;
+    document.title = hosted.title === "Fullscreen Exam" ? translate(hosted.title) : hosted.title;
+    el("welcome").querySelector("h1").textContent = document.title;
   }
   const notice = el("notice");
   notice.style.whiteSpace = "pre-line";
-  notice.textContent = hosted.message.replace(/<br\s*\/?\s*>/gi, "\n");
+  notice.textContent = translate(hosted.message).replace(/<br\s*\/?\s*>/gi, "\n");
   notice.hidden = !notice.textContent.trim();
   el("name-field").hidden = false;
   el("first-name").disabled = false;
@@ -106,8 +133,8 @@ async function flush() {
     el("delivery").hidden = true;
   } catch {
     el("delivery").textContent = storageAvailable
-      ? "Events awaiting delivery. Keep this tab open to retry."
-      : "Events awaiting delivery in memory. Keep this page open to retry.";
+      ? translate("Events awaiting delivery. Keep this tab open to retry.")
+      : translate("Events awaiting delivery in memory. Keep this page open to retry.");
     el("delivery").hidden = false;
   } finally { sending = false; }
 }
@@ -169,7 +196,7 @@ function updateCountdown() {
   const seconds = Math.max(0, Math.ceil((session.deadline - Date.now()) / 1000));
   const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
   const remainder = String(seconds % 60).padStart(2, "0");
-  el("countdown").textContent = seconds ? `Time left: ${minutes}:${remainder}` : "Time is up: 00:00";
+  el("countdown").textContent = seconds ? `${translate("Time left")}: ${minutes}:${remainder}` : translate("Time is up: 00:00");
   el("minute-hand").style.transform = `rotate(${(seconds % 3600) / 10}deg)`;
   el("second-hand").style.transform = `rotate(${(seconds % 60) * 6}deg)`;
   if (!seconds) clearInterval(timerInterval);
@@ -179,10 +206,10 @@ async function enterFullscreen() {
   try {
     await document.documentElement.requestFullscreen();
   } catch {
-    el("status").textContent = "Fullscreen unavailable. The quiz can continue.";
+    el("status").textContent = translate("Fullscreen unavailable. The quiz can continue.");
     if (!session) return;
     if (el("exit-warning").hidden) {
-      el("exit-message").textContent = "Fullscreen is unavailable. You can try again.";
+      el("exit-message").textContent = translate("Fullscreen is unavailable. You can try again.");
       el("exit-warning").hidden = false;
     }
   }
@@ -211,7 +238,7 @@ el("setup").addEventListener("submit", event => {
   event.preventDefault();
   const url = new URL(hosted.form || el("url").value);
   if (url.origin !== "https://docs.google.com" || !/^\/forms\/d\/(?:e\/)?[\w-]+\/viewform\/?$/.test(url.pathname)) {
-    el("error").textContent = "Paste the full docs.google.com respondent link ending in /viewform.";
+    el("error").textContent = translate("Paste the full docs.google.com respondent link ending in /viewform.");
     return;
   }
   const student = hosted.ticket?.split(".")[0];
@@ -221,7 +248,7 @@ el("setup").addEventListener("submit", event => {
       const input = el(id);
       const value = input.value.trim();
       if (!value || /[\x00-\x1f\x7f-\x9f]/u.test(value)) {
-        el("error").textContent = "Enter your first and last name.";
+        el("error").textContent = translate("Enter your first and last name.");
         input.focus();
         return;
       }
@@ -233,13 +260,13 @@ el("setup").addEventListener("submit", event => {
   if (!el("student-id").disabled) {
     details.studentId = el("student-id").value.trim();
     if (!details.studentId || /[\x00-\x1f\x7f-\x9f]/u.test(details.studentId)) {
-      el("error").textContent = "Enter your student ID.";
+      el("error").textContent = translate("Enter your student ID.");
       el("student-id").focus();
       return;
     }
   }
   if (gaze?.busy() && !gaze.ready()) {
-    el("error").textContent = "Finish calibration or select Stop camera to begin without it.";
+    el("error").textContent = translate("Finish calibration or select Stop camera to begin without it.");
     return;
   }
   if (student) prefillStudentFields(url, details, student);
@@ -261,6 +288,7 @@ el("setup").addEventListener("submit", event => {
     observeFocus();
     observeDisplay();
   }, 500);
+  if (hosted.ticket) url.searchParams.set("hl", document.documentElement.lang);
   url.searchParams.set("embedded", "true");
   el("quiz").src = url.href;
   el("welcome").hidden = true;
@@ -272,14 +300,14 @@ el("setup").addEventListener("submit", event => {
 function updateFullscreenStatus() {
   if (!session) return;
   const full = Boolean(document.fullscreenElement);
-  el("status").textContent = full ? "Fullscreen active" : "Fullscreen exited";
+  el("status").textContent = full ? translate("Fullscreen active") : translate("Fullscreen exited");
   recordEvent(full ? "Entered fullscreen" : "Exited fullscreen");
   const warning = el("exit-warning");
   warning.hidden = full;
   if (!full) {
     el("exit-message").textContent = hosted.ticket
-      ? "You have left fullscreen. Your instructor can review this event and may take it into account when grading."
-      : "You have left fullscreen. This event is recorded in your session log.";
+      ? translate("You have left fullscreen. Your instructor can review this event and may take it into account when grading.")
+      : translate("You have left fullscreen. This event is recorded in your session log.");
   }
 }
 document.addEventListener("fullscreenchange", updateFullscreenStatus);
@@ -299,7 +327,7 @@ document.addEventListener("visibilitychange", () => {
 
 el("resume").addEventListener("click", enterFullscreen);
 el("finish").addEventListener("click", () => {
-  if (!confirm("Finish monitoring? Submit your answers inside Google Forms first.")) return;
+  if (!confirm(translate("Finish monitoring? Submit your answers inside Google Forms first."))) return;
   clearInterval(timerInterval);
   clearInterval(observationInterval);
   observeFocus();
@@ -311,7 +339,7 @@ el("finish").addEventListener("click", () => {
   el("log")?.replaceChildren(...events.map(event => {
     const item = document.createElement("li");
     const duration = event.durationMs === undefined ? "" : " (" + (event.durationMs / 1000).toFixed(1) + " s)";
-    item.textContent = event.timestamp + " — " + event.type + duration;
+    item.textContent = event.timestamp + " — " + translate(event.type) + duration;
     return item;
   }));
   el("exam").hidden = true;
